@@ -1,0 +1,1485 @@
+<!-- =================================================================
+     SMC Membership System — Single-File Demo
+     ศูนย์นวัตกรรมการผลิตยั่งยืน (SMC) | EECI
+     
+     โครงสร้าง 6 PART ต่อกัน:
+       PART 1: HTML head + CSS              (บนสุดของไฟล์)
+       PART 2: HTML ส่วน body + หน้าจอทั้งหมด  (ต่อจาก PART 1)
+       PART 3: ข้อมูลค่าคงที่ + LocalStorage    (อยู่ใน script tag)
+       PART 4: ระบบ Login + Router             (อยู่ใน script tag)
+       PART 5: หน้าฟอร์มสมัคร (Public)         (อยู่ใน script tag)
+       PART 6: หน้า Dashboard + Export Excel   (อยู่ใน script tag)
+
+     วิธีใช้: ก๊อปทั้ง 6 part ต่อกันลงไฟล์ .html เดียว เปิดด้วย browser
+     บัญชี demo: admin / admin1234   |   staff / staff1234
+     ================================================================= -->
+
+<!-- ===================== START OF PART 1 ===================== -->
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SMC Membership System | ศูนย์นวัตกรรมการผลิตยั่งยืน</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!-- ExcelJS สำหรับ export Excel พร้อมสีพื้นหลัง (เขียว/เหลือง) เต็มรูปแบบ -->
+<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+<!-- FileSaver สำหรับดาวน์โหลดไฟล์ -->
+<script src="https://cdn.jsdelivr.net/npm/file-saver@2.0.5/dist/FileSaver.min.js"></script>
+<style>
+:root{
+  --navy:#0d2b45; --navy-700:#163b5e; --navy-500:#2d5a87;
+  --teal:#00897b; --teal-600:#00766a;
+  --green:#2e9e3f; --green-bg:#e8f7ea;
+  --yellow:#f7c948; --yellow-bg:#fef6e0;
+  --red:#d64545; --red-bg:#fdecec;
+  --ink:#1a2532; --muted:#64748b;
+  --line:#e2e8f0; --bg:#f4f6f9; --white:#fff;
+  --shadow-sm:0 1px 3px rgba(13,43,69,.08);
+  --shadow:0 4px 20px rgba(13,43,69,.10);
+  --shadow-lg:0 12px 40px rgba(13,43,69,.16);
+  --radius:12px;
+  --font:'IBM Plex Sans Thai','IBM Plex Sans',system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font);background:var(--bg);color:var(--ink);line-height:1.6;-webkit-font-smoothing:antialiased}
+
+/* ---------- Header (Burgundy Wine × Antique Gold theme) ---------- */
+.topbar{
+  background:
+    /* แสงเรืองเลือดหมูจากขวา */
+    radial-gradient(ellipse 60% 100% at 88% 50%, rgba(139,26,59,.55) 0%, transparent 65%),
+    /* แสงทองอุ่นจากซ้าย */
+    radial-gradient(ellipse 50% 90% at 12% 30%, rgba(212,167,82,.12) 0%, transparent 60%),
+    /* ฐาน: ไวน์เข้มลึก */
+    linear-gradient(120deg, #2A0612 0%, #4A0D20 35%, #5C0E26 65%, #2A0612 100%);
+  color:#F5EBE0;
+  box-shadow:0 4px 30px rgba(45,8,20,.45);
+  position:relative;
+  overflow:hidden;
+  border-bottom:1px solid rgba(212,167,82,.18);
+}
+.topbar::before{
+  /* ลายเส้นแนวตั้งจางๆ ให้ความรู้สึกสถาปัตยกรรม */
+  content:'';position:absolute;inset:0;
+  background-image:linear-gradient(90deg, rgba(245,235,224,.03) 1px, transparent 1px);
+  background-size:80px 100%;
+  opacity:.7;pointer-events:none;
+}
+.topbar::after{
+  /* เส้นทองที่ขอบล่าง */
+  content:'';position:absolute;left:0;right:0;bottom:0;height:1.5px;
+  background:linear-gradient(90deg, transparent 0%, rgba(212,167,82,.6) 18%, #D4A752 50%, rgba(212,167,82,.6) 82%, transparent 100%);
+  box-shadow:0 0 12px rgba(212,167,82,.45);
+  pointer-events:none;
+}
+.topbar-inner{max-width:1320px;margin:0 auto;padding:18px 28px;display:flex;align-items:center;gap:18px;position:relative;z-index:2}
+.brand-mark{
+  width:52px;height:52px;border-radius:13px;
+  background:linear-gradient(135deg,#b22650 0%,#8B1A3B 50%,#6E142E 100%);
+  display:grid;place-items:center;
+  font-weight:700;font-size:17px;letter-spacing:.5px;color:#fff;
+  flex-shrink:0;position:relative;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.22),
+    inset 0 0 0 1px rgba(212,167,82,.35),
+    0 8px 26px rgba(0,0,0,.45),
+    0 0 0 4px rgba(212,167,82,.10),
+    0 0 32px rgba(139,26,59,.55);
+}
+.brand-text h1{
+  font-size:1.18rem;font-weight:600;letter-spacing:.3px;line-height:1.2;
+  color:#F5EBE0;text-shadow:0 1px 2px rgba(0,0,0,.35);
+}
+.brand-text p{
+  font-size:.72rem;font-weight:500;letter-spacing:2.5px;text-transform:uppercase;
+  margin-top:4px;color:#D4A752;opacity:.95;
+}
+.topbar-actions{margin-left:auto;display:flex;align-items:center;gap:10px}
+.user-chip{
+  font-size:.85rem;background:rgba(245,235,224,.08);padding:7px 16px;border-radius:999px;
+  color:#F5EBE0;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  border:1px solid rgba(212,167,82,.28);
+}
+.topbar .btn-sm{
+  background:rgba(245,235,224,.08)!important;color:#F5EBE0!important;
+  border:1.5px solid rgba(212,167,82,.32)!important;
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  transition:all .25s;font-weight:500;
+}
+.topbar .btn-sm:hover{
+  background:rgba(212,167,82,.18)!important;
+  border-color:rgba(212,167,82,.6)!important;
+  color:#fff!important;transform:translateY(-1px);
+  box-shadow:0 4px 16px rgba(212,167,82,.28);
+}
+
+.container{max-width:920px;margin:0 auto;padding:32px 20px 80px}
+.container-wide{max-width:1340px;margin:0 auto;padding:24px 20px 60px}
+
+/* ---------- Card ---------- */
+.card{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow-sm);border:1px solid var(--line);margin-bottom:22px;overflow:hidden}
+.card-head{padding:16px 22px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#fafbfc,#fff)}
+.card-head h2{font-size:1.02rem;font-weight:600;color:var(--navy)}
+.card-head .sub{font-size:.83rem;color:var(--muted);margin-top:2px}
+.card-body{padding:22px}
+
+/* ---------- Form ---------- */
+.field{margin-bottom:18px}
+.field label{display:block;font-weight:500;font-size:.9rem;margin-bottom:6px;color:var(--navy-700)}
+.field label .en{font-weight:400;color:var(--muted);font-size:.83rem}
+.field .req{color:var(--red);margin-left:3px}
+.field input[type=text],.field input[type=email],.field input[type=tel],.field input[type=url],.field input[type=number],.field input[type=password],.field textarea,.field select{
+  width:100%;padding:10px 14px;border:1.5px solid var(--line);border-radius:9px;
+  font-family:var(--font);font-size:.93rem;color:var(--ink);background:#fcfdfe;
+  transition:border-color .15s,box-shadow .15s
+}
+.field input:focus,.field textarea:focus,.field select:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px rgba(0,137,123,.12);background:#fff}
+.field textarea{resize:vertical;min-height:80px}
+.field .hint{font-size:.78rem;color:var(--muted);margin-top:4px}
+
+.check-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:9px}
+.check-item{display:flex;align-items:flex-start;gap:8px;padding:9px 11px;border:1.5px solid var(--line);border-radius:9px;cursor:pointer;transition:all .15s;font-size:.88rem;background:#fcfdfe}
+.check-item:hover{border-color:var(--teal);background:#f0fbf9}
+.check-item input{margin-top:3px;accent-color:var(--teal);width:15px;height:15px}
+.check-item.checked{border-color:var(--teal);background:#f0fbf9}
+
+.radio-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:11px}
+.radio-card{border:2px solid var(--line);border-radius:11px;padding:14px;cursor:pointer;transition:all .18s;position:relative;background:#fcfdfe}
+.radio-card:hover{border-color:var(--teal);transform:translateY(-2px);box-shadow:var(--shadow-sm)}
+.radio-card.selected{border-color:var(--teal);background:#f0fbf9;box-shadow:0 0 0 3px rgba(0,137,123,.1)}
+.radio-card input{position:absolute;opacity:0}
+.radio-card .rc-title{font-weight:600;color:var(--navy);margin-bottom:2px;font-size:.95rem}
+.radio-card .rc-fee{font-size:.8rem;color:var(--teal-600);font-weight:500}
+.radio-card .rc-desc{font-size:.78rem;color:var(--muted);margin-top:5px}
+
+/* ---------- Upload ---------- */
+.upload-zone{border:2px dashed var(--navy-500);border-radius:11px;padding:26px;text-align:center;cursor:pointer;background:#f7fafc;transition:all .18s}
+.upload-zone:hover,.upload-zone.drag{background:#eef6f9;border-color:var(--teal)}
+.upload-zone .icon{font-size:1.9rem;margin-bottom:4px}
+.file-list{margin-top:12px;display:flex;flex-direction:column;gap:7px}
+.file-row{display:flex;align-items:center;gap:10px;padding:8px 12px;background:#f1f5f9;border-radius:8px;font-size:.85rem}
+.file-row .fname{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.file-row .fsize{color:var(--muted);font-size:.78rem}
+.file-row button{background:none;border:none;color:var(--red);cursor:pointer;font-size:1rem;padding:2px 6px}
+
+/* ---------- Buttons ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 22px;border-radius:9px;border:none;cursor:pointer;font-family:var(--font);font-weight:600;font-size:.92rem;transition:all .16s;text-decoration:none;white-space:nowrap}
+.btn-primary{background:linear-gradient(135deg,var(--teal),var(--teal-600));color:#fff;box-shadow:0 4px 14px rgba(0,137,123,.3)}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(0,137,123,.4)}
+.btn-burgundy{background:linear-gradient(135deg,#8B1A3B,#6E142E);color:#fff;box-shadow:0 4px 14px rgba(139,26,59,.3)}
+.btn-burgundy:hover{transform:translateY(-1px);box-shadow:0 6px 22px rgba(139,26,59,.45)}
+.btn-navy{background:var(--navy);color:#fff}
+.btn-navy:hover{background:var(--navy-700)}
+.btn-ghost{background:#fff;color:var(--navy);border:1.5px solid var(--line)}
+.btn-ghost:hover{border-color:var(--navy-500);background:#f7fafc}
+.btn-green{background:var(--green);color:#fff}
+.btn-green:hover{background:#258833}
+.btn-red{background:var(--red);color:#fff}
+.btn-sm{padding:6px 12px;font-size:.82rem}
+.btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+
+/* ---------- Badges ---------- */
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:999px;font-size:.76rem;font-weight:600;white-space:nowrap}
+.badge-green{background:var(--green-bg);color:var(--green)}
+.badge-yellow{background:var(--yellow-bg);color:#b07d00}
+.badge-red{background:var(--red-bg);color:var(--red)}
+.badge-gray{background:#eef2f6;color:var(--muted)}
+
+/* ---------- Alerts ---------- */
+.alert{padding:12px 16px;border-radius:9px;font-size:.88rem;margin-bottom:16px}
+.alert-error{background:var(--red-bg);color:var(--red);border:1px solid #f5c6c6}
+.alert-success{background:var(--green-bg);color:var(--green);border:1px solid #b7e4bf}
+.alert-info{background:#e7f1fb;color:var(--navy-500);border:1px solid #c3dcf5}
+
+/* ---------- Dashboard table ---------- */
+.toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+.toolbar input,.toolbar select{padding:8px 12px;border:1.5px solid var(--line);border-radius:8px;font-family:var(--font);font-size:.88rem;background:#fff}
+.toolbar input{min-width:240px}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:20px}
+.stat-card{background:#fff;border-radius:10px;border:1px solid var(--line);padding:14px 18px;box-shadow:var(--shadow-sm)}
+.stat-card .label{font-size:.78rem;color:var(--muted);margin-bottom:3px}
+.stat-card .num{font-size:1.5rem;font-weight:600;color:var(--navy)}
+.stat-card.green{border-left:4px solid var(--green)}
+.stat-card.yellow{border-left:4px solid var(--yellow)}
+.stat-card.red{border-left:4px solid var(--red)}
+.stat-card.navy{border-left:4px solid var(--navy)}
+
+.table-wrap{background:#fff;border-radius:10px;border:1px solid var(--line);overflow:auto;box-shadow:var(--shadow-sm);max-height:70vh}
+table.data{width:100%;border-collapse:collapse;font-size:.84rem;min-width:1500px}
+table.data th{background:#e6b8af;color:var(--navy);font-weight:600;padding:10px 8px;text-align:left;border:1px solid #d4a899;position:sticky;top:0;z-index:5;white-space:nowrap;font-size:.78rem}
+table.data td{padding:8px;border:1px solid #d8dde4;vertical-align:middle}
+table.data tr.row-paid{background:#00ff00}
+table.data tr.row-pending{background:#ffff00}
+table.data tr.row-expired{background:#ff0000;color:#fff}
+table.data tr:hover{filter:brightness(.95);cursor:pointer}
+.col-actions{display:flex;gap:4px}
+.empty-row{text-align:center;padding:40px;color:var(--muted)}
+
+/* ---------- Modal ---------- */
+.modal-bg{position:fixed;inset:0;background:rgba(13,43,69,.5);display:none;align-items:center;justify-content:center;z-index:100;padding:20px}
+.modal-bg.show{display:flex}
+.modal{background:#fff;border-radius:14px;max-width:680px;width:100%;max-height:90vh;overflow:auto;box-shadow:var(--shadow-lg)}
+.modal-head{padding:18px 24px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}
+.modal-head h3{font-size:1.05rem;color:var(--navy)}
+.modal-body{padding:22px 24px}
+.modal-foot{padding:14px 24px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:10px;background:#fafbfc}
+.close-btn{background:none;border:none;font-size:1.4rem;cursor:pointer;color:var(--muted);padding:4px 10px}
+.kv{display:grid;grid-template-columns:140px 1fr;gap:8px 16px;font-size:.88rem}
+.kv dt{color:var(--muted)}
+.kv dd{color:var(--ink);word-break:break-word}
+.doc-list{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.doc-item{display:flex;align-items:center;gap:10px;padding:9px 12px;background:#f1f5f9;border-radius:8px;font-size:.85rem}
+.doc-item a{color:var(--teal-600);font-weight:500;text-decoration:none}
+.doc-item a:hover{text-decoration:underline}
+
+/* ---------- Login (Wine × Antique Gold) ---------- */
+.login-bg{
+  display:grid;place-items:center;min-height:100vh;padding:20px;
+  position:relative;overflow:hidden;
+  background:
+    radial-gradient(ellipse 80% 90% at 20% 20%, rgba(139,26,59,.55) 0%, transparent 55%),
+    radial-gradient(ellipse 70% 80% at 85% 80%, rgba(212,167,82,.15) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 70% at 80% 25%, rgba(160,31,68,.45) 0%, transparent 55%),
+    linear-gradient(135deg, #1a0510 0%, #2A0612 30%, #3D0918 65%, #1a0510 100%);
+}
+.login-bg::before{
+  /* dot pattern จางๆ ให้บรรยากาศ */
+  content:'';position:absolute;inset:0;
+  background-image:radial-gradient(circle, rgba(212,167,82,.10) 1px, transparent 1.5px);
+  background-size:34px 34px;
+  -webkit-mask-image:radial-gradient(ellipse 75% 70% at 50% 50%, #000 0%, transparent 78%);
+  mask-image:radial-gradient(ellipse 75% 70% at 50% 50%, #000 0%, transparent 78%);
+  opacity:.55;pointer-events:none;
+}
+.login-bg::after{
+  /* vignette รอบนอก */
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(ellipse 70% 80% at 50% 50%, transparent 38%, rgba(0,0,0,.45) 100%);
+  pointer-events:none;
+}
+.login-box{
+  background:#fff;border-radius:18px;
+  width:100%;max-width:420px;padding:44px 38px 30px;
+  position:relative;overflow:hidden;z-index:1;
+  box-shadow:
+    0 0 0 1px rgba(212,167,82,.18),
+    0 24px 70px rgba(0,0,0,.55),
+    0 0 100px rgba(139,26,59,.3);
+}
+.login-box::before{
+  /* เส้นทองที่ขอบบนของกล่อง */
+  content:'';position:absolute;top:0;left:50%;transform:translateX(-50%);
+  width:90px;height:3px;
+  background:linear-gradient(90deg, transparent, #D4A752, transparent);
+  border-radius:0 0 4px 4px;
+  box-shadow:0 0 12px rgba(212,167,82,.5);
+}
+.login-box .brand-mark{
+  width:66px;height:66px;font-size:22px;margin:0 auto 18px;border-radius:15px;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.28),
+    inset 0 0 0 1px rgba(212,167,82,.4),
+    0 12px 30px rgba(139,26,59,.45),
+    0 0 0 5px rgba(212,167,82,.14),
+    0 0 40px rgba(139,26,59,.3);
+}
+.login-box h2{font-size:1.28rem!important;letter-spacing:.3px;margin-bottom:5px;color:var(--navy)}
+.login-box>p{font-size:.78rem;letter-spacing:2px;text-transform:uppercase;color:var(--muted);font-weight:500}
+.login-back{display:block;text-align:center;margin-top:18px;color:var(--muted);font-size:.83rem;text-decoration:none;transition:color .15s}
+.login-back:hover{color:#8B1A3B}
+.login-demo-hint{
+  margin-top:18px;padding:12px 14px;text-align:center;
+  background:linear-gradient(135deg,#fbf6ed 0%,#f7eed8 100%);
+  border:1px solid rgba(212,167,82,.32);
+  border-radius:9px;
+  font-size:.78rem;color:#7a5f10;
+}
+.login-demo-hint strong{color:#5a4500;font-weight:600}
+
+/* ---------- Type select (landing page) ---------- */
+.type-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px;margin-top:8px}
+.type-card{background:#fff;border:2px solid var(--line);border-radius:16px;padding:26px 22px;cursor:pointer;transition:all .2s;position:relative;display:flex;flex-direction:column;box-shadow:var(--shadow-sm)}
+.type-card:hover{border-color:#8B1A3B;transform:translateY(-4px);box-shadow:0 8px 28px rgba(139,26,59,.18)}
+.type-card.premium{border-color:#8B1A3B;background:linear-gradient(180deg,#fbeef2 0%,#fff 60%)}
+.type-card.premium::before{content:'Premium';position:absolute;top:-10px;right:18px;background:linear-gradient(135deg,#8B1A3B,#6E142E);color:#fff;font-size:.72rem;padding:3px 12px;border-radius:999px;font-weight:600;letter-spacing:.5px;box-shadow:0 3px 10px rgba(139,26,59,.35)}
+.type-card .tc-rank{font-size:.72rem;color:var(--muted);font-weight:600;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:6px}
+.type-card .tc-title{font-size:1.18rem;font-weight:600;color:var(--navy);margin-bottom:4px;line-height:1.3}
+.type-card .tc-en{font-size:.82rem;color:var(--muted);margin-bottom:14px}
+.type-card .tc-fee{font-size:1.6rem;font-weight:700;color:var(--navy);line-height:1}
+.type-card .tc-fee-unit{font-size:.78rem;color:var(--muted);font-weight:400;margin-left:4px}
+.type-card .tc-divider{height:1px;background:var(--line);margin:16px 0}
+.type-card .tc-desc{font-size:.85rem;color:var(--ink);line-height:1.6;flex:1;margin-bottom:18px}
+.type-card .tc-btn{background:var(--navy);color:#fff;text-align:center;padding:10px;border-radius:9px;font-weight:600;font-size:.9rem;transition:all .15s}
+.type-card:hover .tc-btn{background:linear-gradient(135deg,#8B1A3B,#6E142E)}
+.type-card.premium .tc-btn{background:linear-gradient(135deg,#8B1A3B,#6E142E)}
+
+/* ---------- Type chip (showing selected type on form) ---------- */
+.type-chip{display:flex;align-items:center;gap:14px;padding:14px 18px;background:linear-gradient(120deg,#fbeef2,#fff);border:1.5px solid #8B1A3B;border-radius:11px;margin-bottom:20px}
+.type-chip .tc-icon{width:44px;height:44px;border-radius:10px;background:linear-gradient(135deg,#8B1A3B,#6E142E);color:#fff;display:grid;place-items:center;font-weight:700;font-size:1.1rem;flex-shrink:0;box-shadow:0 3px 10px rgba(139,26,59,.25)}
+.type-chip .tc-info{flex:1}
+.type-chip .tc-info-title{font-weight:600;color:var(--navy);font-size:.95rem}
+.type-chip .tc-info-fee{font-size:.82rem;color:#8B1A3B;font-weight:500}
+.type-chip a{color:var(--navy-500);font-size:.83rem;text-decoration:none;border:1.5px solid var(--line);padding:6px 14px;border-radius:7px;background:#fff;font-weight:500}
+.type-chip a:hover{border-color:var(--navy-500);background:#f7fafc}
+
+/* ---------- Logo upload ---------- */
+.logo-upload{display:flex;align-items:center;gap:18px;padding:16px;background:#fafbfc;border:1.5px dashed var(--line);border-radius:11px}
+.logo-preview{width:88px;height:88px;border-radius:10px;background:#fff;border:1.5px solid var(--line);display:grid;place-items:center;overflow:hidden;flex-shrink:0;position:relative}
+.logo-preview img{max-width:100%;max-height:100%;object-fit:contain}
+.logo-preview .placeholder{color:var(--muted);font-size:1.8rem}
+.logo-info{flex:1}
+.logo-info .label{font-weight:500;color:var(--navy);font-size:.92rem;margin-bottom:3px}
+.logo-info .hint{font-size:.78rem;color:var(--muted);margin-bottom:8px}
+.logo-buttons{display:flex;gap:8px}
+
+/* ---------- Tech vendor special section ---------- */
+.special-card{background:linear-gradient(135deg,#fffbef,#fff);border:1.5px solid #f7c948;border-radius:12px;padding:20px;margin-bottom:22px}
+.special-card .badge-special{display:inline-block;background:linear-gradient(135deg,#f7c948,#e6b32a);color:#5a4500;font-size:.72rem;font-weight:700;padding:3px 12px;border-radius:999px;letter-spacing:.5px;margin-bottom:10px}
+.special-card h3{color:var(--navy);font-size:1.02rem;margin-bottom:6px}
+.special-card .sub{font-size:.85rem;color:var(--muted);margin-bottom:14px;line-height:1.6}
+.tv-options{display:grid;gap:10px}
+.tv-option{display:flex;align-items:flex-start;gap:10px;padding:13px 15px;border:1.5px solid var(--line);border-radius:9px;cursor:pointer;background:#fff;transition:all .15s;font-size:.9rem}
+.tv-option:hover{border-color:var(--teal)}
+.tv-option.selected{border-color:var(--teal);background:#f0fbf9;box-shadow:0 0 0 3px rgba(0,137,123,.1)}
+.tv-option input{margin-top:3px;accent-color:var(--teal);width:16px;height:16px}
+.tv-option .opt-title{font-weight:600;color:var(--navy);display:block;margin-bottom:2px}
+.tv-option .opt-desc{color:var(--muted);font-size:.82rem}
+
+.screen{display:none}
+.screen.active{display:block}
+
+@media(max-width:640px){
+  .topbar-inner{padding:12px 16px}
+  .brand-text h1{font-size:.98rem}
+  .card-body{padding:16px}
+  .container{padding:20px 14px 60px}
+}
+</style>
+</head>
+<!-- ===================== END OF PART 1 ===================== -->
+
+<!-- ===================== START OF PART 2 ===================== -->
+<body>
+
+<!-- ========= SCREEN 1: เลือกประเภทสมาชิก (หน้าแรก) ========= -->
+<div id="screen-type-select" class="screen active">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-mark">SMC</div>
+      <div class="brand-text">
+        <h1>ศูนย์นวัตกรรมการผลิตยั่งยืน</h1>
+        <p>Sustainable Manufacturing Center · EECI</p>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn btn-sm" onclick="goLogin()">สำหรับเจ้าหน้าที่</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="container-wide" style="max-width:1100px">
+    <div style="text-align:center;margin-bottom:32px;margin-top:8px">
+      <h2 style="font-size:1.7rem;color:var(--navy);margin-bottom:6px">เลือกประเภทสมาชิก</h2>
+      <p style="color:var(--muted);font-size:.95rem">Select Membership Type · กรุณาเลือกประเภทที่เหมาะกับท่านเพื่อเริ่มกรอกใบสมัคร</p>
+    </div>
+    <div class="type-grid" id="typeSelectGrid"></div>
+  </div>
+</div>
+
+<!-- ========= SCREEN 2: ฟอร์มกรอกข้อมูล (หลังเลือกประเภท) ========= -->
+<div id="screen-form" class="screen">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-mark">SMC</div>
+      <div class="brand-text">
+        <h1>ศูนย์นวัตกรรมการผลิตยั่งยืน</h1>
+        <p>Sustainable Manufacturing Center · EECI</p>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn btn-sm" onclick="goLogin()">สำหรับเจ้าหน้าที่</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="container">
+    <div style="text-align:center;margin-bottom:24px">
+      <h2 style="font-size:1.5rem;color:var(--navy)">แบบฟอร์มสมัครสมาชิก</h2>
+      <p style="color:var(--muted)">SMC Membership Application</p>
+    </div>
+
+    <!-- ป้ายแสดงประเภทที่เลือก + ลิงก์เปลี่ยน -->
+    <div class="type-chip" id="selectedTypeChip">
+      <div class="tc-icon" id="chipIcon">F</div>
+      <div class="tc-info">
+        <div class="tc-info-title" id="chipTitle">—</div>
+        <div class="tc-info-fee" id="chipFee">—</div>
+      </div>
+      <a href="javascript:goTypeSelect()">← เปลี่ยนประเภท</a>
+    </div>
+
+    <div id="formAlert"></div>
+
+    <form id="applyForm">
+      <!-- ข้อมูลองค์กร -->
+      <div class="card">
+        <div class="card-head"><h2>ข้อมูลองค์กร / นิติบุคคล</h2></div>
+        <div class="card-body">
+          <div class="field"><label>ชื่อนิติบุคคล (ภาษาไทย) <span class="req">*</span> <span class="en">Company Name in Thai</span></label><input type="text" name="name_th" required></div>
+          <div class="field"><label>ชื่อนิติบุคคล (ภาษาอังกฤษ) <span class="req">*</span> <span class="en">Company Name in English</span></label><input type="text" name="name_en" required></div>
+          <div class="field"><label>เว็บไซต์บริษัท <span class="en">Company Website</span></label><input type="url" name="website" placeholder="https://"></div>
+          <div class="field"><label>ที่อยู่บริษัท <span class="en">Company Address</span></label><textarea name="address"></textarea></div>
+          <div class="field"><label>เลขนิติบุคคล <span class="en">Juristic ID (13 หลัก)</span></label><input type="text" name="juristic_id" maxlength="13"></div>
+          <div class="field"><label>รายได้บริษัทเฉลี่ย 3 ปีย้อนหลัง (บาท/ปี) <span class="en">Average annual revenue (last 3 years)</span></label><input type="number" name="company_revenue" min="0"></div>
+          <div class="field"><label>ผลิตภัณฑ์และบริการหลัก <span class="req">*</span> <span class="en">Your products and services</span></label><textarea name="products" required></textarea></div>
+
+          <!-- ⭐ อัปโหลดโลโก้บริษัท (ย้ายมาอยู่ล่างผลิตภัณฑ์/บริการ) -->
+          <div class="field" style="margin-bottom:0">
+            <label>โลโก้บริษัท <span class="en">Company Logo (ไม่บังคับ · PNG/JPG/SVG ขนาดไม่เกิน 2MB)</span></label>
+            <div class="logo-upload">
+              <div class="logo-preview" id="logoPreview"><span class="placeholder">🏢</span></div>
+              <div class="logo-info">
+                <div class="label">แนะนำใช้ไฟล์พื้นหลังโปร่งใส (PNG)</div>
+                <div class="hint">โลโก้นี้จะใช้แสดงในทำเนียบสมาชิกและเอกสารต่างๆ</div>
+                <div class="logo-buttons">
+                  <button type="button" class="btn btn-sm btn-ghost" onclick="document.getElementById('logoInput').click()">เลือกไฟล์</button>
+                  <button type="button" class="btn btn-sm btn-ghost" id="logoRemoveBtn" style="display:none" onclick="removeLogo()">ลบ</button>
+                </div>
+                <input type="file" id="logoInput" accept=".png,.jpg,.jpeg,.svg" style="display:none">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- กลุ่มอุตสาหกรรม -->
+      <div class="card">
+        <div class="card-head"><h2>กลุ่มอุตสาหกรรม <span class="req" style="color:var(--red)">*</span></h2><div class="sub">Which industry sector are you in or interested in?</div></div>
+        <div class="card-body"><div class="check-grid" id="sectors"></div></div>
+      </div>
+
+      <!-- บริการที่สนใจ -->
+      <div class="card">
+        <div class="card-head"><h2>บริการที่สนใจจากศูนย์ SMC <span class="req" style="color:var(--red)">*</span></h2><div class="sub">Which services are you interested in? (เลือกได้มากกว่า 1)</div></div>
+        <div class="card-body"><div class="check-grid" id="services"></div></div>
+      </div>
+
+      <!-- ผู้ประสานงาน -->
+      <div class="card">
+        <div class="card-head"><h2>ข้อมูลผู้ประสานงาน</h2><div class="sub">ศูนย์ฯ จะส่งข่าวสารและสิทธิประโยชน์ผ่านช่องทางที่ท่านให้ไว้</div></div>
+        <div class="card-body">
+          <div class="field"><label>ชื่อ-นามสกุล <span class="req">*</span> <span class="en">Name of a contact person</span></label><input type="text" name="contact_name" required></div>
+          <div class="field"><label>เบอร์โทรศัพท์ <span class="req">*</span> <span class="en">Phone number</span></label><input type="tel" name="contact_phone" required></div>
+          <div class="field"><label>Email <span class="req">*</span></label><input type="email" name="contact_email" required></div>
+          <div class="field"><label>Line ID</label><input type="text" name="contact_line"></div>
+        </div>
+      </div>
+
+      <!-- ช่องทางรับข่าว -->
+      <div class="card">
+        <div class="card-head"><h2>ท่านทราบข่าวการรับสมัครจากช่องทางใด</h2></div>
+        <div class="card-body"><div class="check-grid" id="hearFrom"></div></div>
+      </div>
+
+      <!-- เอกสารแนบ -->
+      <div class="card">
+        <div class="card-head"><h2>อัปโหลดเอกสารประกอบ <span class="req" style="color:var(--red)">*</span></h2><div class="sub">PDF, JPG, PNG, JPEG · สูงสุด 5 ไฟล์ ไม่เกิน 10MB/ไฟล์</div></div>
+        <div class="card-body">
+          <div class="alert alert-info" style="font-size:.83rem">
+            1. สำเนาหนังสือรับรองการจดทะเบียนนิติบุคคล (Company registration certificate)<br>
+            2. สำเนาใบอนุญาตประกอบกิจการโรงงาน รง.2 / รง.4 หรือใบรับรอง กนอ.<br>
+            3. สำเนางบกำไร/ขาดทุน ย้อนหลัง 2 ปี
+          </div>
+          <div class="upload-zone" id="uploadZone">
+            <div class="icon">📎</div>
+            <div>คลิกเพื่อเลือกไฟล์ หรือลากไฟล์มาวางที่นี่</div>
+            <div class="hint">รองรับ PDF, JPG, PNG, JPEG</div>
+            <input type="file" id="fileInput" multiple accept=".pdf,.jpg,.jpeg,.png" style="display:none">
+          </div>
+          <div class="file-list" id="fileList"></div>
+        </div>
+      </div>
+
+      <!-- PDPA & directory -->
+      <div class="card">
+        <div class="card-body">
+          <div class="field">
+            <label>นโยบายคุ้มครองข้อมูลส่วนบุคคล <span class="req">*</span></label>
+            <label class="check-item" style="margin-top:6px"><input type="checkbox" name="accept_pdpa" required> <span>ยอมรับนโยบายคุ้มครองข้อมูลส่วนบุคคลของ สวทช. (Accept NSTDA Privacy Policy)</span></label>
+          </div>
+          <div class="field" style="margin-bottom:0">
+            <label>การเปิดเผยข้อมูลในทำเนียบสมาชิก (Member Directory)</label>
+            <label class="check-item" style="margin-top:6px"><input type="checkbox" name="share_directory"> <span>ยินดีเปิดเผยข้อมูลเพื่อสร้างเครือข่ายและ Business Matching</span></label>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-body">
+          <div class="field" style="margin-bottom:0"><label>ชื่อ-ที่อยู่สำหรับออกใบแจ้งหนี้ <span class="en">Invoice info (ถ้าต้องการ)</span></label><textarea name="invoice_info"></textarea></div>
+        </div>
+      </div>
+
+      <!-- ⭐ คำถามพิเศษสำหรับ Technology Vendor (ย้ายมาอยู่ล่างสุด · แสดงเฉพาะเมื่อเลือก tech_vendor) -->
+      <div class="special-card" id="techVendorSection" style="display:none">
+        <div class="badge-special">★ คำถามพิเศษสำหรับ Technology Vendor</div>
+        <h3>ความสนใจในการนำผลิตภัณฑ์มาจัดแสดงสาธิต ณ ศูนย์ SMC</h3>
+        <div class="sub">ศูนย์ SMC เปิดโอกาสให้ Technology Vendor นำผลิตภัณฑ์/อุปกรณ์มาติดตั้งจัดแสดง เพื่อให้โรงงานอุตสาหกรรมและ SI ได้ทดลองใช้ และนักวิจัยของศูนย์สามารถเข้าถึงเพื่อการศึกษาวิจัย</div>
+        <div class="tv-options">
+          <label class="tv-option">
+            <input type="radio" name="tv_interest" value="install" required>
+            <div><span class="opt-title">✓ สนใจนำผลิตภัณฑ์มาติดตั้งจัดแสดงสาธิต</span><span class="opt-desc">ทางศูนย์จะติดต่อกลับเพื่อหารือรายละเอียดการติดตั้ง</span></div>
+          </label>
+          <label class="tv-option">
+            <input type="radio" name="tv_interest" value="discuss">
+            <div><span class="opt-title">◐ สนใจ ขอข้อมูลเพิ่มเติมก่อนตัดสินใจ</span><span class="opt-desc">ขอนัดหารือเพื่อทำความเข้าใจรูปแบบความร่วมมือ</span></div>
+          </label>
+          <label class="tv-option">
+            <input type="radio" name="tv_interest" value="network">
+            <div><span class="opt-title">— เฉพาะการเป็นสมาชิกเครือข่าย</span><span class="opt-desc">ยังไม่นำผลิตภัณฑ์มาติดตั้งในขณะนี้ ขอเป็นสมาชิกเครือข่ายก่อน</span></div>
+          </label>
+        </div>
+        <div class="field" style="margin-top:14px;margin-bottom:0">
+          <label>รายละเอียดผลิตภัณฑ์/อุปกรณ์ที่ต้องการนำมาจัดแสดง (ถ้ามี)</label>
+          <textarea name="tv_product_detail" placeholder="ระบุชื่อผลิตภัณฑ์ ขนาด ความต้องการพื้นที่/ไฟฟ้า เป็นต้น"></textarea>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-burgundy" style="width:100%;padding:14px;font-size:1.02rem" id="submitBtn">ส่งใบสมัคร</button>
+    </form>
+  </div>
+</div>
+
+<!-- ========= SCREEN: Login ========= -->
+<div id="screen-login" class="screen">
+  <div class="login-bg">
+    <div class="login-box">
+      <div class="brand-mark">SMC</div>
+      <h2 style="text-align:center">เข้าสู่ระบบเจ้าหน้าที่</h2>
+      <p style="text-align:center;margin-bottom:24px">ระบบจัดการสมาชิก SMC</p>
+      <div id="loginAlert"></div>
+      <form id="loginForm">
+        <div class="field"><label>ชื่อผู้ใช้</label><input type="text" name="username" required autocomplete="username"></div>
+        <div class="field"><label>รหัสผ่าน</label><input type="password" name="password" required autocomplete="current-password"></div>
+        <button type="submit" class="btn btn-burgundy" style="width:100%;padding:13px">เข้าสู่ระบบ</button>
+      </form>
+      <a href="javascript:goForm()" class="login-back">← กลับไปหน้าฟอร์มสมัคร</a>
+      <div class="login-demo-hint">
+        บัญชี demo: <strong>admin / admin1234</strong> หรือ <strong>staff / staff1234</strong>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========= SCREEN: Dashboard (หน้า 2) ========= -->
+<div id="screen-dashboard" class="screen">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-mark">SMC</div>
+      <div class="brand-text">
+        <h1>ระบบจัดการสมาชิก SMC</h1>
+        <p>Membership Management Dashboard</p>
+      </div>
+      <div class="topbar-actions">
+        <span class="user-chip" id="userChip"></span>
+        <button class="btn btn-sm btn-ghost" onclick="exportExcel()">📥 Export Excel</button>
+        <button class="btn btn-sm" onclick="doLogout()">ออกจากระบบ</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="container-wide">
+    <!-- สถิติ -->
+    <div class="stat-grid" id="statGrid"></div>
+
+    <!-- แถบเครื่องมือ -->
+    <div class="toolbar">
+      <input type="text" id="searchInput" placeholder="ค้นหา: ชื่อบริษัท / รหัส / ผู้ประสานงาน">
+      <select id="statusFilter">
+        <option value="">สถานะ: ทั้งหมด</option>
+        <option value="paid">✅ ชำระแล้ว (เขียว)</option>
+        <option value="pending">⏳ รอชำระ (เหลือง)</option>
+        <option value="expired">❌ หมดอายุ</option>
+      </select>
+      <select id="typeFilter">
+        <option value="">ประเภท: ทั้งหมด</option>
+        <option value="factory">โรงงานอุตสาหกรรม</option>
+        <option value="si">System Integrator</option>
+        <option value="tech_vendor">Technology Vendor</option>
+        <option value="individual">บุคคลทั่วไป</option>
+      </select>
+      <div style="margin-left:auto;display:flex;gap:8px">
+        <button class="btn btn-sm btn-ghost" onclick="seedDemo()" title="เพิ่มข้อมูลตัวอย่างสำหรับทดสอบ">+ ข้อมูล demo</button>
+        <button class="btn btn-sm btn-red" onclick="clearAll()">ล้างข้อมูลทั้งหมด</button>
+      </div>
+    </div>
+
+    <!-- ตาราง -->
+    <div class="table-wrap">
+      <table class="data" id="dataTable">
+        <thead>
+          <tr>
+            <th>สถานะ</th><th>ลำดับ</th><th>ชื่อนิติบุคคล (ไทย)</th><th>ชื่อนิติบุคคล (อังกฤษ)</th>
+            <th>ประเภทสมาชิก</th><th>รหัสสมาชิก</th><th>ว/ด/ป สิ้นสุด</th><th>ว/ด/ป เริ่มต้น</th>
+            <th>เลขนิติบุคคล</th><th>รายได้บริษัทฯ</th><th>ที่อยู่</th><th>ค่าสมาชิก (บาท)</th>
+            <th>Size</th><th>ผู้ประสานงาน</th><th>เบอร์โทร</th><th>Email</th><th>Line ID</th><th>จัดการ</th>
+          </tr>
+        </thead>
+        <tbody id="dataBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Modal รายละเอียด -->
+  <div class="modal-bg" id="detailModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="detailTitle">รายละเอียดสมาชิก</h3>
+        <button class="close-btn" onclick="closeModal()">×</button>
+      </div>
+      <div class="modal-body" id="detailBody"></div>
+      <div class="modal-foot" id="detailFoot"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== END OF PART 2 ===================== -->
+
+<!-- ===================== START OF PART 3 ===================== -->
+<script>
+/* =============================================================
+   PART 3 — ข้อมูลค่าคงที่ + LocalStorage layer
+   (จุดที่จะเปลี่ยนเป็น backend จริงทีหลัง = ฟังก์ชัน DB.* ทั้งหมด)
+   ============================================================= */
+
+// ---------- ค่าคงที่ทางธุรกิจ ----------
+const FEE_BY_TYPE = { factory: 10000, si: 1000, tech_vendor: 50000, individual: 500 };
+const PREFIX_BY_TYPE = { factory: 'F', si: 'S', tech_vendor: 'T', individual: 'G' };
+const TYPE_LABEL_TH = {
+  factory: 'โรงงานอุตสาหกรรม (Factory)',
+  si: 'System Integrator (SI)',
+  tech_vendor: 'Technology Vendor',
+  individual: 'บุคคลทั่วไป (Individual)',
+};
+const TYPE_OPTIONS = [
+  { value: 'tech_vendor', title: 'Technology Vendor', en: 'ผู้จำหน่ายเทคโนโลยี', fee: 50000, feeText: '50,000', tier: 'พรีเมียม',
+    desc: 'เหมาะสำหรับผู้ผลิตและจัดจำหน่ายเทคโนโลยี ที่ต้องการนำผลิตภัณฑ์มาติดตั้งและจัดแสดงสาธิตภายในศูนย์ SMC เพื่อให้โรงงานอุตสาหกรรมและ SI ได้ทดลองใช้ และนักวิจัยของศูนย์ฯ สามารถเข้าถึงเพื่อการศึกษาวิจัย ได้รับสิทธิประโยชน์ในเชิงการตลาดเช่นการประชาสัมพันธ์ผ่านศูนย์ฯ', special: true },
+  { value: 'factory', title: 'โรงงานอุตสาหกรรม', en: 'Factory', fee: 10000, feeText: '10,000', tier: 'มาตรฐาน',
+    desc: 'เหมาะสำหรับโรงงานอุตสาหกรรมที่ต้องการเพิ่มศักยภาพการผลิต ปรับปรุงกระบวนการผลิตเพื่อมุ่งสู่อุตสาหกรรม 4.0 เข้าถึง testbed เทคโนโลยี การฝึกอบรม และรับคำปรึกษาจากผู้เชี่ยวชาญ' },
+  { value: 'si', title: 'System Integrator', en: 'SI', fee: 1000, feeText: '1,000', tier: 'พันธมิตร',
+    desc: 'เหมาะสำหรับผู้ให้บริการออกแบบและติดตั้งระบบอัตโนมัติ ที่ต้องการสร้างเครือข่าย เข้าถึงโอกาสในการทำงานร่วมกับโรงงานในเครือข่ายของศูนย์ SMC และเข้าถึงเทคโนโลยีใหม่ๆ' },
+  { value: 'individual', title: 'บุคคลทั่วไป', en: 'Individual', fee: 500, feeText: '500', tier: 'ทั่วไป',
+    desc: 'เหมาะสำหรับผู้สนใจทั่วไป นักวิจัย นักศึกษา หรือผู้ที่ต้องการติดตามข่าวสาร เข้าร่วมกิจกรรม ฝึกอบรม และเรียนรู้เทคโนโลยีการผลิตยั่งยืนของศูนย์ SMC' },
+];
+const SECTORS = [
+  'อาหาร (Food)', 'ยางและไม้ยางพารา (Latex)', 'แฟชั่นและไลฟ์สไตล์ (Fashion and lifestyle)',
+  'การพิมพ์และบรรจุภัณฑ์ (Printing and packaging)', 'พลังงานที่เป็นมิตรกับสิ่งแวดล้อม (Clean energy)',
+  'ผลิตภัณฑ์สุขภาพและความงาม (Health and beauty)', 'วิศวกรรมเครื่องจักรกลและงานโลหะ (Machinery and metallurgy)',
+  'ยานยนต์ (Automotive)', 'เครื่องใช้ไฟฟ้า อิเล็กทรอนิกส์ และเครื่องปรับอากาศ (Electrical, Electronics and Air Conditioner)',
+  'ปิโตรเคมี (Petrochemical)', 'วัสดุก่อสร้าง (Building material)', 'อื่นๆ',
+];
+const SERVICES = [
+  'รับการตรวจประเมินความพร้อมของโรงงาน (Factory readiness assessment)',
+  'รับคำปรึกษาเพื่อพัฒนาปรับปรุงกระบวนการผลิต (Technical consultation)',
+  'วิจัยและพัฒนาสินค้า/บริการใหม่ (R&D for custom solution)',
+  'รับถ่ายทอดเทคโนโลยี (Technology transfer)',
+  'สร้างเครือข่าย (Business networking)',
+  'ใช้บริการเครื่องมือ/อุปกรณ์/software',
+  'ใช้บริการ Testbed', 'ฝึกอบรม (Training)',
+  'เข้าถึง IDA platform (Technology Platform)',
+  'ติดตามข่าวสาร Incentive / Technology',
+  'เยี่ยมชมศึกษาดูงาน (site visit)', 'อื่นๆ',
+];
+const HEAR_FROM = [
+  'เพจ facebook.com/smceeci', 'เว็บไซต์ nectec.or.th/smc', 'ไลน์ Official @smceeci',
+  'บูธจัดแสดงนิทรรศการ', 'ภาครัฐ', 'ภาคเอกชน',
+  'NSTDA / NECTEC / BIOTEC / MTEC / NANOTEC / ENTEC',
+  'นักวิจัย สวทช.', 'โรงงานอุตสาหกรรม', 'อื่นๆ',
+];
+
+// บัญชีผู้ใช้ (demo) — รหัสผ่านในโค้ดเปิดดูได้ทุกคน ห้ามใช้จริง
+const DEMO_USERS = [
+  { username: 'admin', password: 'admin1234', full_name: 'ผู้ดูแลระบบ', role: 'admin' },
+  { username: 'staff', password: 'staff1234', full_name: 'เจ้าหน้าที่ SMC', role: 'staff' },
+];
+
+// ---------- DB (LocalStorage) — เปลี่ยนเป็น fetch() ถ้าจะต่อ backend ----------
+const DB = {
+  KEY_MEMBERS: 'smc.members.v1',
+  KEY_COUNTERS: 'smc.counters.v1',
+  KEY_SESSION: 'smc.session.v1',
+
+  getMembers() {
+    try { return JSON.parse(localStorage.getItem(this.KEY_MEMBERS) || '[]'); }
+    catch (e) { return []; }
+  },
+  saveMembers(arr) { localStorage.setItem(this.KEY_MEMBERS, JSON.stringify(arr)); },
+
+  addMember(m) {
+    const list = this.getMembers();
+    m.id = Date.now() + Math.floor(Math.random() * 1000);
+    m.created_at = new Date().toISOString();
+    m.updated_at = m.created_at;
+    list.push(m);
+    this.saveMembers(list);
+    return m;
+  },
+  updateMember(id, patch) {
+    const list = this.getMembers();
+    const i = list.findIndex(x => x.id === id);
+    if (i < 0) return null;
+    list[i] = { ...list[i], ...patch, updated_at: new Date().toISOString() };
+    this.saveMembers(list);
+    return list[i];
+  },
+  deleteMember(id) {
+    const list = this.getMembers().filter(x => x.id !== id);
+    this.saveMembers(list);
+  },
+
+  getCounters() {
+    try { return JSON.parse(localStorage.getItem(this.KEY_COUNTERS) || '{"F":0,"S":0,"T":0,"G":0}'); }
+    catch (e) { return { F: 0, S: 0, T: 0, G: 0 }; }
+  },
+  nextCode(memberType) {
+    const prefix = PREFIX_BY_TYPE[memberType];
+    const c = this.getCounters();
+    c[prefix] = (c[prefix] || 0) + 1;
+    localStorage.setItem(this.KEY_COUNTERS, JSON.stringify(c));
+    // ออกเป็นเลข 5 หลัก เริ่มที่ 00010 ให้ชนรูปแบบเดิม (F00010)
+    return prefix + String(c[prefix] + 9).padStart(5, '0');
+  },
+
+  // session
+  getSession() {
+    try { return JSON.parse(sessionStorage.getItem(this.KEY_SESSION) || 'null'); }
+    catch (e) { return null; }
+  },
+  setSession(u) { sessionStorage.setItem(this.KEY_SESSION, JSON.stringify(u)); },
+  clearSession() { sessionStorage.removeItem(this.KEY_SESSION); },
+};
+
+// ---------- helper ----------
+function $(sel) { return document.querySelector(sel); }
+function $$(sel) { return [...document.querySelectorAll(sel)]; }
+function escapeHtml(s) {
+  if (s == null) return '';
+  return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function fmtDate(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (isNaN(d)) return '';
+  return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+}
+function fmtMoney(n) {
+  if (n == null || n === '') return '';
+  return Number(n).toLocaleString('en-US');
+}
+function showAlert(target, type, msg) {
+  $(target).innerHTML = `<div class="alert alert-${type}">${escapeHtml(msg)}</div>`;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function clearAlert(target) { $(target).innerHTML = ''; }
+</script>
+<!-- ===================== END OF PART 3 ===================== -->
+
+<!-- ===================== START OF PART 4 ===================== -->
+<script>
+/* =============================================================
+   PART 4 — ระบบ Login + Router หน้าจอ
+   ============================================================= */
+
+function showScreen(id) {
+  $$('.screen').forEach(s => s.classList.remove('active'));
+  $('#screen-' + id).classList.add('active');
+  window.scrollTo(0, 0);
+}
+
+function goForm() {
+  // ถ้ายังไม่ได้เลือกประเภท → กลับไปหน้าเลือกประเภทก่อน
+  if (!selectedType) { goTypeSelect(); return; }
+  showScreen('form');
+}
+function goTypeSelect() { showScreen('type-select'); }
+
+function selectType(typeValue) {
+  selectedType = typeValue;
+  const t = TYPE_OPTIONS.find(x => x.value === typeValue);
+  if (!t) return;
+  // อัปเดตป้ายแสดงประเภทบนหน้าฟอร์ม
+  $('#chipIcon').textContent = PREFIX_BY_TYPE[typeValue];
+  $('#chipTitle').textContent = t.title + ' (' + t.en + ')';
+  $('#chipFee').textContent = 'ค่าสมาชิก ' + t.feeText + ' บาท/ปี';
+  // แสดง/ซ่อนคำถามพิเศษของ Tech Vendor
+  const tv = $('#techVendorSection');
+  tv.style.display = (typeValue === 'tech_vendor') ? 'block' : 'none';
+  // ทำให้ radio ของ tv_interest required เฉพาะตอนเลือก tech_vendor
+  $$('input[name="tv_interest"]').forEach(r => r.required = (typeValue === 'tech_vendor'));
+  goForm();
+}
+function goLogin() {
+  const s = DB.getSession();
+  if (s) { goDashboard(); return; }
+  showScreen('login');
+}
+function goDashboard() {
+  const s = DB.getSession();
+  if (!s) { showScreen('login'); return; }
+  $('#userChip').textContent = `${s.full_name} (${s.role})`;
+  showScreen('dashboard');
+  renderStats();
+  renderTable();
+}
+
+function doLogin(e) {
+  e.preventDefault();
+  clearAlert('#loginAlert');
+  const f = e.target;
+  const u = f.username.value.trim();
+  const p = f.password.value;
+  const user = DEMO_USERS.find(x => x.username === u && x.password === p);
+  if (!user) {
+    showAlert('#loginAlert', 'error', 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง');
+    return;
+  }
+  DB.setSession({ username: user.username, full_name: user.full_name, role: user.role });
+  f.reset();
+  goDashboard();
+}
+
+function doLogout() {
+  if (!confirm('ต้องการออกจากระบบใช่หรือไม่?')) return;
+  DB.clearSession();
+  goForm();
+}
+
+// init router เมื่อโหลดเสร็จ
+document.addEventListener('DOMContentLoaded', () => {
+  $('#loginForm').addEventListener('submit', doLogin);
+  initForm();   // PART 5
+  initDashboard(); // PART 6
+
+  // ถ้ามี session อยู่แล้ว ไปหน้า dashboard เลย
+  if (DB.getSession()) goDashboard();
+});
+</script>
+<!-- ===================== END OF PART 4 ===================== -->
+
+<!-- ===================== START OF PART 5 ===================== -->
+<script>
+/* =============================================================
+   PART 5 — หน้าฟอร์มสมัคร (Public)
+   ============================================================= */
+
+let uploadedFiles = []; // {name, size, type, dataUrl}
+let selectedType = null;
+let companyLogo = null; // { name, size, type, dataUrl }
+
+function buildChecks(containerId, items, name) {
+  const c = $('#' + containerId);
+  c.innerHTML = '';
+  items.forEach((label, i) => {
+    const el = document.createElement('label');
+    el.className = 'check-item';
+    el.innerHTML = `<input type="checkbox" name="${name}" value="${escapeHtml(label)}"> <span>${escapeHtml(label)}</span>`;
+    el.querySelector('input').addEventListener('change', e => el.classList.toggle('checked', e.target.checked));
+    c.appendChild(el);
+  });
+}
+
+// ⭐ การ์ดเลือกประเภทบนหน้าแรก (เรียงตามราคามาก→น้อย)
+function renderTypeSelectGrid() {
+  const c = $('#typeSelectGrid');
+  c.innerHTML = '';
+  TYPE_OPTIONS.forEach((t, i) => {
+    const card = document.createElement('div');
+    card.className = 'type-card' + (t.special ? ' premium' : '');
+    card.innerHTML = `
+      <div class="tc-rank">อันดับที่ ${i + 1} · ${escapeHtml(t.tier)}</div>
+      <div class="tc-title">${escapeHtml(t.title)}</div>
+      <div class="tc-en">${escapeHtml(t.en)}</div>
+      <div class="tc-fee">${escapeHtml(t.feeText)} <span class="tc-fee-unit">บาท/ปี</span></div>
+      <div class="tc-divider"></div>
+      <div class="tc-desc">${escapeHtml(t.desc)}</div>
+      <div class="tc-btn">เลือก ${escapeHtml(t.title)} →</div>
+    `;
+    card.addEventListener('click', () => selectType(t.value));
+    c.appendChild(card);
+  });
+}
+
+function getChecked(name) {
+  return [...document.querySelectorAll(`input[name="${name}"]:checked`)].map(i => i.value);
+}
+
+function renderFileList() {
+  const list = $('#fileList');
+  list.innerHTML = '';
+  uploadedFiles.forEach((f, i) => {
+    const row = document.createElement('div');
+    row.className = 'file-row';
+    row.innerHTML = `<span>📄</span><span class="fname">${escapeHtml(f.name)}</span><span class="fsize">${(f.size / 1024 / 1024).toFixed(2)}MB</span><button type="button" data-idx="${i}">✕</button>`;
+    row.querySelector('button').addEventListener('click', () => {
+      uploadedFiles.splice(i, 1);
+      renderFileList();
+    });
+    list.appendChild(row);
+  });
+}
+
+function fileToDataURL(file) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(r.result);
+    r.onerror = reject;
+    r.readAsDataURL(file);
+  });
+}
+
+async function handleFiles(files) {
+  for (const f of files) {
+    if (uploadedFiles.length >= 5) { showAlert('#formAlert', 'error', 'อัปโหลดได้สูงสุด 5 ไฟล์'); break; }
+    if (f.size > 10 * 1024 * 1024) { showAlert('#formAlert', 'error', `ไฟล์ ${f.name} เกิน 10MB`); continue; }
+    const dataUrl = await fileToDataURL(f);
+    uploadedFiles.push({ name: f.name, size: f.size, type: f.type, dataUrl });
+  }
+  renderFileList();
+}
+
+// ⭐ จัดการอัปโหลดโลโก้
+async function handleLogo(file) {
+  if (!file) return;
+  if (file.size > 2 * 1024 * 1024) {
+    showAlert('#formAlert', 'error', 'ไฟล์โลโก้เกิน 2MB');
+    return;
+  }
+  const allowed = ['image/png', 'image/jpeg', 'image/jpg', 'image/svg+xml'];
+  if (!allowed.includes(file.type)) {
+    showAlert('#formAlert', 'error', 'รองรับเฉพาะไฟล์ PNG, JPG, SVG');
+    return;
+  }
+  const dataUrl = await fileToDataURL(file);
+  companyLogo = { name: file.name, size: file.size, type: file.type, dataUrl };
+  $('#logoPreview').innerHTML = `<img src="${dataUrl}" alt="logo">`;
+  $('#logoRemoveBtn').style.display = 'inline-flex';
+}
+function removeLogo() {
+  companyLogo = null;
+  $('#logoPreview').innerHTML = '<span class="placeholder">🏢</span>';
+  $('#logoRemoveBtn').style.display = 'none';
+  $('#logoInput').value = '';
+}
+
+async function submitForm(e) {
+  e.preventDefault();
+  clearAlert('#formAlert');
+  const f = e.target;
+
+  if (!selectedType) return showAlert('#formAlert', 'error', 'กรุณาเลือกประเภทสมาชิกก่อน');
+  const sectors = getChecked('industry_sectors');
+  const services = getChecked('interested_services');
+  const hearFrom = getChecked('hear_from');
+  if (!sectors.length) return showAlert('#formAlert', 'error', 'กรุณาเลือกกลุ่มอุตสาหกรรมอย่างน้อย 1 ข้อ');
+  if (!services.length) return showAlert('#formAlert', 'error', 'กรุณาเลือกบริการที่สนใจอย่างน้อย 1 ข้อ');
+  if (!f.accept_pdpa.checked) return showAlert('#formAlert', 'error', 'กรุณายอมรับนโยบายคุ้มครองข้อมูลส่วนบุคคล');
+
+  // ตรวจคำถามพิเศษของ Tech Vendor
+  let tvInterest = null, tvProductDetail = null;
+  if (selectedType === 'tech_vendor') {
+    const tv = [...document.querySelectorAll('input[name="tv_interest"]:checked')];
+    if (!tv.length) return showAlert('#formAlert', 'error', 'กรุณาเลือกความสนใจในการนำผลิตภัณฑ์มาจัดแสดง');
+    tvInterest = tv[0].value;
+    tvProductDetail = (f.tv_product_detail.value || '').trim();
+  }
+
+  const btn = $('#submitBtn');
+  btn.disabled = true; btn.textContent = 'กำลังส่ง...';
+
+  const member = {
+    status: 'pending',
+    pending_note: 'รอตรวจสอบเอกสาร',
+    member_type: selectedType,
+    member_code: '',
+    company_logo: companyLogo,
+    name_th: f.name_th.value.trim(),
+    name_en: f.name_en.value.trim(),
+    website: f.website.value.trim(),
+    address: f.address.value.trim(),
+    juristic_id: f.juristic_id.value.trim(),
+    company_revenue: f.company_revenue.value ? Number(f.company_revenue.value) : null,
+    products: f.products.value.trim(),
+    industry_sectors: sectors,
+    interested_services: services,
+    hear_from: hearFrom,
+    contact_name: f.contact_name.value.trim(),
+    contact_phone: f.contact_phone.value.trim(),
+    contact_email: f.contact_email.value.trim(),
+    contact_line: f.contact_line.value.trim(),
+    fee_amount: FEE_BY_TYPE[selectedType],
+    accept_pdpa: true,
+    share_directory: f.share_directory.checked,
+    invoice_info: f.invoice_info.value.trim(),
+    start_date: null,
+    end_date: null,
+    size_label: '',
+    documents: uploadedFiles.slice(),
+    tv_interest: tvInterest,
+    tv_product_detail: tvProductDetail,
+  };
+
+  try {
+    const saved = DB.addMember(member);
+    $('#screen-form .container').innerHTML = `
+      <div class="card"><div class="card-body" style="text-align:center;padding:60px 28px">
+        <div style="font-size:3.5rem">✅</div>
+        <h2 style="color:var(--green);margin:14px 0 8px">ส่งใบสมัครเรียบร้อยแล้ว</h2>
+        <p style="color:var(--muted)">หมายเลขใบสมัคร #${saved.id}<br>เจ้าหน้าที่จะตรวจสอบเอกสารและติดต่อกลับ</p>
+        <a href="javascript:location.reload()" class="btn btn-ghost" style="margin-top:20px">สมัครรายการใหม่</a>
+      </div></div>`;
+  } catch (err) {
+    showAlert('#formAlert', 'error', err.message || 'เกิดข้อผิดพลาด');
+    btn.disabled = false; btn.textContent = 'ส่งใบสมัคร';
+  }
+}
+
+function initForm() {
+  renderTypeSelectGrid();
+  buildChecks('sectors', SECTORS, 'industry_sectors');
+  buildChecks('services', SERVICES, 'interested_services');
+  buildChecks('hearFrom', HEAR_FROM, 'hear_from');
+
+  // upload files
+  const uz = $('#uploadZone');
+  const fi = $('#fileInput');
+  uz.addEventListener('click', () => fi.click());
+  uz.addEventListener('dragover', e => { e.preventDefault(); uz.classList.add('drag'); });
+  uz.addEventListener('dragleave', () => uz.classList.remove('drag'));
+  uz.addEventListener('drop', e => { e.preventDefault(); uz.classList.remove('drag'); handleFiles([...e.dataTransfer.files]); });
+  fi.addEventListener('change', () => handleFiles([...fi.files]));
+
+  // logo
+  $('#logoInput').addEventListener('change', e => handleLogo(e.target.files[0]));
+
+  // tv option highlight (radio-like behavior)
+  document.querySelectorAll('.tv-option input').forEach(r => {
+    r.addEventListener('change', () => {
+      document.querySelectorAll('.tv-option').forEach(o => o.classList.remove('selected'));
+      if (r.checked) r.closest('.tv-option').classList.add('selected');
+    });
+  });
+
+  $('#applyForm').addEventListener('submit', submitForm);
+}
+</script>
+<!-- ===================== END OF PART 5 ===================== -->
+
+<!-- ===================== START OF PART 6 ===================== -->
+<script>
+/* =============================================================
+   PART 6 — หน้า Dashboard + Export Excel (หน้าตาเป๊ะ Monitor_SMC Member)
+   ============================================================= */
+
+let currentDetailId = null;
+
+function getFiltered() {
+  const q = ($('#searchInput').value || '').toLowerCase().trim();
+  const st = $('#statusFilter').value;
+  const tp = $('#typeFilter').value;
+  let list = DB.getMembers();
+  if (st) list = list.filter(m => m.status === st);
+  if (tp) list = list.filter(m => m.member_type === tp);
+  if (q) list = list.filter(m =>
+    (m.name_th || '').toLowerCase().includes(q) ||
+    (m.name_en || '').toLowerCase().includes(q) ||
+    (m.member_code || '').toLowerCase().includes(q) ||
+    (m.contact_name || '').toLowerCase().includes(q)
+  );
+  // เรียง: paid ก่อน, pending ทีหลัง, expired ท้ายสุด — แก้ปัญหาย้ายแถวมือ
+  const rank = s => ({ paid: 0, pending: 1, expired: 2, rejected: 3 }[s] ?? 9);
+  list.sort((a, b) => rank(a.status) - rank(b.status) || (b.id - a.id));
+  return list;
+}
+
+function renderStats() {
+  const all = DB.getMembers();
+  const paid = all.filter(m => m.status === 'paid');
+  const pending = all.filter(m => m.status === 'pending');
+  const expired = all.filter(m => m.status === 'expired');
+  const revenue = paid.reduce((s, m) => s + (Number(m.fee_amount) || 0), 0);
+
+  $('#statGrid').innerHTML = `
+    <div class="stat-card green"><div class="label">ชำระแล้ว (Active)</div><div class="num">${paid.length}</div></div>
+    <div class="stat-card yellow"><div class="label">รอชำระเงิน (Pending)</div><div class="num">${pending.length}</div></div>
+    <div class="stat-card red"><div class="label">หมดอายุ</div><div class="num">${expired.length}</div></div>
+    <div class="stat-card navy"><div class="label">รายได้รวม (บาท)</div><div class="num">${fmtMoney(revenue)}</div></div>
+  `;
+}
+
+function statusBadge(s) {
+  if (s === 'paid') return '<span class="badge badge-green">SMC Membership</span>';
+  if (s === 'pending') return '<span class="badge badge-yellow">Pending</span>';
+  if (s === 'expired') return '<span class="badge badge-red">Expire</span>';
+  return '<span class="badge badge-gray">' + escapeHtml(s) + '</span>';
+}
+
+function renderTable() {
+  const rows = getFiltered();
+  const body = $('#dataBody');
+  if (!rows.length) {
+    body.innerHTML = '<tr><td colspan="18" class="empty-row">ยังไม่มีข้อมูล — รอใบสมัครจากหน้าฟอร์ม หรือกด "+ ข้อมูล demo" เพื่อดูตัวอย่าง</td></tr>';
+    return;
+  }
+  body.innerHTML = rows.map((m, i) => {
+    const cls = 'row-' + m.status;
+    const d = new Date(m.start_date || m.created_at);
+    return `
+    <tr class="${cls}" onclick="openDetail(${m.id})">
+      <td>${statusBadge(m.status)}</td>
+      <td>${i + 1}</td>
+      <td>${escapeHtml(m.name_th)}</td>
+      <td>${escapeHtml(m.name_en)}</td>
+      <td>${escapeHtml(TYPE_LABEL_TH[m.member_type] || '')}</td>
+      <td><strong>${escapeHtml(m.member_code || '')}</strong></td>
+      <td>${fmtDate(m.end_date)}</td>
+      <td>${fmtDate(m.start_date)}</td>
+      <td>${escapeHtml(m.juristic_id || '')}</td>
+      <td>${fmtMoney(m.company_revenue)}</td>
+      <td title="${escapeHtml(m.address || '')}">${escapeHtml((m.address || '').slice(0, 30))}${(m.address || '').length > 30 ? '…' : ''}</td>
+      <td>${m.status === 'pending' ? '<em style="color:#b07d00">' + escapeHtml(m.pending_note || '') + '</em>' : fmtMoney(m.fee_amount)}</td>
+      <td>${escapeHtml(m.size_label || '')}</td>
+      <td>${escapeHtml(m.contact_name || '')}</td>
+      <td>${escapeHtml(m.contact_phone || '')}</td>
+      <td>${escapeHtml(m.contact_email || '')}</td>
+      <td>${escapeHtml(m.contact_line || '')}</td>
+      <td class="col-actions" onclick="event.stopPropagation()">
+        ${m.status === 'pending' ? `<button class="btn btn-sm btn-green" onclick="confirmPayment(${m.id})" title="ยืนยันชำระเงิน">✓ ชำระ</button>` : ''}
+        <button class="btn btn-sm btn-ghost" onclick="openDetail(${m.id})">ดู</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function confirmPayment(id) {
+  const m = DB.getMembers().find(x => x.id === id);
+  if (!m) return;
+  if (!confirm(`ยืนยันการชำระเงินของ "${m.name_th}"?\n\nระบบจะออกรหัสสมาชิกใหม่อัตโนมัติและย้ายไปโซนชำระแล้ว (สีเขียว)`)) return;
+  const code = DB.nextCode(m.member_type);
+  const start = new Date();
+  const end = new Date(start); end.setFullYear(end.getFullYear() + 1);
+  DB.updateMember(id, {
+    status: 'paid', member_code: code,
+    start_date: start.toISOString(), end_date: end.toISOString(),
+    pending_note: null,
+  });
+  renderStats();
+  renderTable();
+  alert(`✓ ยืนยันชำระเงินเรียบร้อย\nออกรหัสสมาชิก: ${code}\nวันหมดอายุ: ${fmtDate(end.toISOString())}`);
+}
+
+function openDetail(id) {
+  const m = DB.getMembers().find(x => x.id === id);
+  if (!m) return;
+  currentDetailId = id;
+  $('#detailTitle').textContent = `${m.name_th} ${m.member_code ? '· ' + m.member_code : ''}`;
+
+  const docsHtml = (m.documents || []).length
+    ? m.documents.map((d, i) => `
+        <div class="doc-item">
+          <span>📄</span>
+          <span style="flex:1">${escapeHtml(d.name)} <span style="color:var(--muted);font-size:.78rem">(${(d.size / 1024 / 1024).toFixed(2)}MB)</span></span>
+          <a href="${d.dataUrl}" download="${escapeHtml(d.name)}">⬇ ดาวน์โหลด</a>
+          <a href="${d.dataUrl}" target="_blank" rel="noopener">👁 เปิด</a>
+        </div>`).join('')
+    : '<div style="color:var(--muted);font-size:.86rem">ไม่มีเอกสารแนบ</div>';
+
+  // แสดงโลโก้บริษัท (แสดงตลอด พร้อมปุ่มอัปโหลด/เปลี่ยน/ลบสำหรับเจ้าหน้าที่)
+  const logoHtml = `
+    <div style="display:flex;align-items:center;gap:14px;padding:14px;background:#f7fafc;border-radius:9px;margin-bottom:14px;border:1.5px dashed var(--line)">
+      <div style="width:80px;height:80px;border-radius:9px;background:#fff;border:1.5px solid var(--line);display:grid;place-items:center;overflow:hidden;flex-shrink:0">
+        ${m.company_logo
+          ? `<img src="${m.company_logo.dataUrl}" alt="logo" style="max-width:100%;max-height:100%;object-fit:contain">`
+          : `<span style="color:var(--muted);font-size:1.8rem">🏢</span>`}
+      </div>
+      <div style="flex:1;min-width:0">
+        <div style="font-weight:500;color:var(--navy);margin-bottom:3px">โลโก้บริษัท</div>
+        <div style="font-size:.8rem;color:var(--muted);margin-bottom:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
+          ${m.company_logo
+            ? `${escapeHtml(m.company_logo.name)} · ${(m.company_logo.size / 1024).toFixed(0)} KB`
+            : 'ยังไม่มีโลโก้ — เจ้าหน้าที่สามารถอัปโหลดได้'}
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button type="button" class="btn btn-sm btn-ghost" onclick="document.getElementById('detailLogoInput').click()">
+            ${m.company_logo ? '🔄 เปลี่ยนโลโก้' : '📤 อัปโหลดโลโก้'}
+          </button>
+          ${m.company_logo ? `
+            <a href="${m.company_logo.dataUrl}" download="${escapeHtml(m.company_logo.name)}" class="btn btn-sm btn-ghost" style="text-decoration:none">⬇ ดาวน์โหลด</a>
+            <button type="button" class="btn btn-sm" style="background:#fff;color:var(--red);border:1.5px solid #f5c6c6" onclick="removeMemberLogo(${m.id})">🗑 ลบ</button>
+          ` : ''}
+          <input type="file" id="detailLogoInput" accept=".png,.jpg,.jpeg,.svg" style="display:none" onchange="uploadMemberLogo(${m.id}, this.files[0])">
+        </div>
+      </div>
+    </div>`;
+
+  // แสดงคำตอบพิเศษของ Technology Vendor
+  const TV_LABEL = {
+    install: '✓ สนใจนำผลิตภัณฑ์มาติดตั้งจัดแสดง',
+    discuss: '◐ สนใจ ขอข้อมูลเพิ่มเติมก่อนตัดสินใจ',
+    network: '— เฉพาะการเป็นสมาชิกเครือข่าย',
+  };
+  const tvHtml = (m.member_type === 'tech_vendor' && m.tv_interest)
+    ? `<div style="background:#fffbef;border:1px solid #f7c948;border-radius:9px;padding:12px;margin-bottom:14px">
+         <div style="font-size:.78rem;color:#5a4500;font-weight:700;margin-bottom:4px">★ ความสนใจในการจัดแสดง</div>
+         <div style="color:var(--navy);font-weight:500">${escapeHtml(TV_LABEL[m.tv_interest] || m.tv_interest)}</div>
+         ${m.tv_product_detail ? `<div style="font-size:.85rem;color:var(--muted);margin-top:6px">รายละเอียด: ${escapeHtml(m.tv_product_detail)}</div>` : ''}
+       </div>` : '';
+
+  $('#detailBody').innerHTML = `
+    <div style="margin-bottom:12px">${statusBadge(m.status)}
+      ${m.status === 'pending' ? `<span style="margin-left:8px;color:#b07d00;font-size:.85rem">— ${escapeHtml(m.pending_note || '')}</span>` : ''}
+    </div>
+    ${logoHtml}
+    ${tvHtml}
+    <dl class="kv">
+      <dt>ประเภทสมาชิก</dt><dd>${escapeHtml(TYPE_LABEL_TH[m.member_type] || '')}</dd>
+      <dt>รหัสสมาชิก</dt><dd><strong>${escapeHtml(m.member_code || '— ยังไม่ออกรหัส —')}</strong></dd>
+      <dt>ชื่อ (ไทย)</dt><dd>${escapeHtml(m.name_th)}</dd>
+      <dt>ชื่อ (อังกฤษ)</dt><dd>${escapeHtml(m.name_en)}</dd>
+      <dt>เว็บไซต์</dt><dd>${m.website ? `<a href="${escapeHtml(m.website)}" target="_blank" rel="noopener">${escapeHtml(m.website)}</a>` : '-'}</dd>
+      <dt>ที่อยู่</dt><dd>${escapeHtml(m.address || '-')}</dd>
+      <dt>เลขนิติบุคคล</dt><dd>${escapeHtml(m.juristic_id || '-')}</dd>
+      <dt>รายได้บริษัทฯ</dt><dd>${fmtMoney(m.company_revenue) || '-'}</dd>
+      <dt>ผลิตภัณฑ์/บริการ</dt><dd>${escapeHtml(m.products || '-')}</dd>
+      <dt>กลุ่มอุตสาหกรรม</dt><dd>${(m.industry_sectors || []).map(escapeHtml).join(', ') || '-'}</dd>
+      <dt>บริการที่สนใจ</dt><dd>${(m.interested_services || []).map(escapeHtml).join(', ') || '-'}</dd>
+      <dt>ค่าสมาชิก</dt><dd>${fmtMoney(m.fee_amount)} บาท</dd>
+      <dt>วันเริ่ม / สิ้นสุด</dt><dd>${fmtDate(m.start_date) || '-'} → ${fmtDate(m.end_date) || '-'}</dd>
+      <dt>ผู้ประสานงาน</dt><dd>${escapeHtml(m.contact_name || '')} · ${escapeHtml(m.contact_phone || '')}</dd>
+      <dt>Email / Line</dt><dd>${escapeHtml(m.contact_email || '')} · ${escapeHtml(m.contact_line || '-')}</dd>
+      <dt>ใบแจ้งหนี้</dt><dd>${escapeHtml(m.invoice_info || '-')}</dd>
+    </dl>
+    <h4 style="margin-top:18px;margin-bottom:8px;color:var(--navy);font-size:.95rem">เอกสารแนบ</h4>
+    <div class="doc-list">${docsHtml}</div>
+    ${m.status === 'pending' ? `
+      <div style="margin-top:18px;padding:14px;background:#fef6e0;border-radius:9px;font-size:.85rem">
+        <label style="display:block;margin-bottom:6px;font-weight:500;color:var(--navy)">หมายเหตุ (เช่น "ส่งเมลล์แล้ว", "ติดต่อไม่ได้")</label>
+        <input type="text" id="noteInput" value="${escapeHtml(m.pending_note || '')}" style="width:100%;padding:8px 12px;border:1.5px solid var(--line);border-radius:8px">
+        <button class="btn btn-sm btn-navy" style="margin-top:8px" onclick="saveNote(${m.id})">บันทึกหมายเหตุ</button>
+      </div>` : ''}
+  `;
+
+  const sess = DB.getSession();
+  $('#detailFoot').innerHTML = `
+    ${m.status === 'pending' ? `<button class="btn btn-green" onclick="confirmPayment(${m.id});closeModal()">✓ ยืนยันชำระเงิน</button>` : ''}
+    ${sess && sess.role === 'admin' ? `<button class="btn btn-red" onclick="deleteMember(${m.id})">🗑 ลบ</button>` : ''}
+    <button class="btn btn-ghost" onclick="closeModal()">ปิด</button>
+  `;
+  $('#detailModal').classList.add('show');
+}
+
+function saveNote(id) {
+  const v = $('#noteInput').value.trim();
+  DB.updateMember(id, { pending_note: v });
+  renderTable();
+  alert('บันทึกหมายเหตุแล้ว');
+}
+
+// ⭐ เจ้าหน้าที่อัปโหลด/เปลี่ยนโลโก้บริษัทจากหน้า detail ได้
+async function uploadMemberLogo(memberId, file) {
+  if (!file) return;
+  if (file.size > 2 * 1024 * 1024) { alert('ไฟล์โลโก้เกิน 2MB'); return; }
+  const allowed = ['image/png', 'image/jpeg', 'image/jpg', 'image/svg+xml'];
+  if (!allowed.includes(file.type)) { alert('รองรับเฉพาะไฟล์ PNG, JPG, SVG'); return; }
+  const dataUrl = await fileToDataURL(file);
+  const logo = { name: file.name, size: file.size, type: file.type, dataUrl };
+  DB.updateMember(memberId, { company_logo: logo });
+  openDetail(memberId); // refresh modal
+  renderTable();
+}
+
+function removeMemberLogo(memberId) {
+  if (!confirm('ลบโลโก้บริษัท?')) return;
+  DB.updateMember(memberId, { company_logo: null });
+  openDetail(memberId);
+  renderTable();
+}
+
+function deleteMember(id) {
+  if (!confirm('ลบรายการนี้ถาวร?')) return;
+  DB.deleteMember(id);
+  closeModal();
+  renderStats();
+  renderTable();
+}
+
+function closeModal() { $('#detailModal').classList.remove('show'); currentDetailId = null; }
+
+function clearAll() {
+  if (!confirm('ล้างข้อมูลสมาชิกและรหัสสมาชิกทั้งหมด?\nการกระทำนี้ไม่สามารถย้อนกลับได้')) return;
+  localStorage.removeItem(DB.KEY_MEMBERS);
+  localStorage.removeItem(DB.KEY_COUNTERS);
+  renderStats();
+  renderTable();
+}
+
+// ---------- ข้อมูล demo สำหรับทดสอบ ----------
+function seedDemo() {
+  const samples = [
+    { status: 'paid', member_type: 'individual', name_th: 'รุ่งเพชร ศิริจันทร์', name_en: 'rungpech sirijun', contact_name: 'รุ่งเพชร ศิริจันทร์', contact_phone: '0932891961', contact_email: 'demo1@example.com', size_label: 'S' },
+    { status: 'paid', member_type: 'factory', name_th: 'บริษัท เอเวอร์เดย์ ฟู้ด จำกัด', name_en: 'EVERYDAY FOOD CO., LTD.', contact_name: 'คุณรพณภ เฉลิมวัฒน์', contact_phone: '027500781', contact_email: 'demo2@example.com', company_revenue: 85000000, size_label: 'M' },
+    { status: 'paid', member_type: 'si', name_th: 'บริษัท โกร์โปร คอนซัลติ้ง แอนด์ เซอร์วิสเซส จำกัด', name_en: 'Growpro Consulting & Services Co., Ltd.', contact_name: 'วัศกร เซียมสันเทียะ', contact_phone: '0922419582', contact_email: 'demo3@example.com', size_label: 'S' },
+    { status: 'paid', member_type: 'tech_vendor', name_th: 'วาย3 เทคโนโลยี', name_en: 'Y3 Technologies', contact_name: 'Dr Navin Bhatnagar', contact_phone: '6596736263', contact_email: 'demo4@example.com', size_label: 'L' },
+    { status: 'pending', pending_note: 'ส่งเมลล์แล้ว', member_type: 'factory', name_th: 'บริษัท แอคูชเน็ท ไทเทิลลิสต์ (ประเทศไทย) จำกัด', name_en: 'ACUSHNET TITLEIST (THAILAND) LTD.', contact_name: 'ปิยะวัฒน์ ศศิสุกุล', contact_phone: '0831897474', contact_email: 'demo5@example.com', size_label: 'M' },
+    { status: 'pending', pending_note: 'ส่งเมลล์แล้ว', member_type: 'si', name_th: 'บริษัท เนรมิตวาสน์ จำกัด', name_en: 'Neramitvast Co., Ltd.', contact_name: 'วราพงษ์ กรัพกาเรช', contact_phone: '0822523655', contact_email: 'demo6@example.com', size_label: 'S' },
+    { status: 'pending', pending_note: 'รอตรวจสอบเอกสาร', member_type: 'si', name_th: 'บริษัท แม็กนัสอินโนเทค จำกัด', name_en: 'Magnus Inno Tech Co., Ltd.', contact_name: 'จีระวัฒน์ เชฐบัณฑิตย์', contact_phone: '0829564951', contact_email: 'demo7@example.com', size_label: 'S' },
+    { status: 'pending', pending_note: 'ติดต่อไม่ได้', member_type: 'si', name_th: 'บริษัท คอมบัสซั่น (ไทยแลนด์) จำกัด', name_en: 'Combustion (Thailand) Co., Ltd.', contact_name: 'ขาดรายได้ย้อนหลัง', contact_phone: '0863519602', contact_email: 'demo8@example.com', size_label: 'S' },
+  ];
+  samples.forEach(s => {
+    const m = {
+      ...s,
+      website: '', address: 'กรุงเทพมหานคร', juristic_id: '', products: 'ตัวอย่าง',
+      industry_sectors: ['อาหาร (Food)'], interested_services: ['ฝึกอบรม (Training)'],
+      hear_from: ['เพจ facebook.com/smceeci'], contact_line: '',
+      fee_amount: FEE_BY_TYPE[s.member_type], accept_pdpa: true, share_directory: true,
+      invoice_info: '', start_date: null, end_date: null, member_code: '', documents: [],
+    };
+    if (m.status === 'paid') {
+      m.member_code = DB.nextCode(m.member_type);
+      const st = new Date(); st.setMonth(st.getMonth() - Math.floor(Math.random() * 6));
+      m.start_date = st.toISOString();
+      const en = new Date(st); en.setFullYear(en.getFullYear() + 1);
+      m.end_date = en.toISOString();
+    }
+    DB.addMember(m);
+  });
+  renderStats();
+  renderTable();
+  alert(`เพิ่มข้อมูลตัวอย่าง ${samples.length} รายการเรียบร้อย`);
+}
+
+function initDashboard() {
+  ['searchInput', 'statusFilter', 'typeFilter'].forEach(id => {
+    $('#' + id).addEventListener('input', renderTable);
+    $('#' + id).addEventListener('change', renderTable);
+  });
+}
+
+/* ---------- Export Excel หน้าตาเป๊ะ Monitor_SMC Member ----------
+   ใช้ ExcelJS เพราะรองรับสีพื้นหลัง (fill) เต็มรูปแบบ ตรงข้ามกับ SheetJS ฟรีที่ไม่รองรับ
+*/
+async function exportExcel() {
+  const all = DB.getMembers();
+  if (!all.length) { alert('ยังไม่มีข้อมูลให้ export'); return; }
+
+  // เรียง: paid ก่อน → pending → expired (ตามไฟล์ต้นฉบับ)
+  const rank = s => ({ paid: 0, pending: 1, expired: 2, rejected: 3 }[s] ?? 9);
+  const sorted = [...all].sort((a, b) => rank(a.status) - rank(b.status) || (a.id - b.id));
+
+  const STATUS_LABEL = { paid: 'SMC Membership', pending: 'Pending', expired: 'Expire', rejected: 'Rejected' };
+  const MONTHS_TH = ['', 'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน',
+    'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
+
+  const wb = new ExcelJS.Workbook();
+  wb.creator = 'SMC Membership System';
+  wb.created = new Date();
+  const ws = wb.addWorksheet('Monitor_SMC Member', {
+    views: [{ state: 'frozen', ySplit: 1 }],
+  });
+
+  // ตั้งคอลัมน์ตาม Monitor_SMC Member (A..T)
+  ws.columns = [
+    { header: 'สถานะ', key: 'status', width: 16 },
+    { header: 'ลำดับ', key: 'seq', width: 6 },
+    { header: 'ชื่อนิติบุคคล\n(ภาษาไทย)', key: 'name_th', width: 34 },
+    { header: 'ชื่อนิติบุคคล\n(ภาษาอังกฤษ)', key: 'name_en', width: 34 },
+    { header: 'ประเภทสมาชิก', key: 'member_type', width: 24 },
+    { header: 'รหัสสมาชิก', key: 'member_code', width: 12 },
+    { header: 'ว/ด/ป\nสิ้นสุดสมาชิก', key: 'end_date', width: 14 },
+    { header: 'ว/ด/ป\nเริ่มต้นสมาชิก', key: 'start_date', width: 14 },
+    { header: 'สัปดาห์', key: 'week', width: 12 },
+    { header: 'เดือน', key: 'month', width: 12 },
+    { header: 'ปี', key: 'year', width: 8 },
+    { header: 'เลขนิติบุคคล', key: 'juristic_id', width: 16 },
+    { header: 'รายได้บริษัทฯ', key: 'company_revenue', width: 16 },
+    { header: 'ที่อยู่', key: 'address', width: 30 },
+    { header: 'ค่าสมาชิก (บาท)', key: 'fee_amount', width: 16 },
+    { header: 'Size', key: 'size_label', width: 8 },
+    { header: 'ผู้ประสานงาน', key: 'contact_name', width: 22 },
+    { header: 'เบอร์โทร', key: 'contact_phone', width: 16 },
+    { header: 'Email', key: 'contact_email', width: 26 },
+    { header: 'Line ID', key: 'contact_line', width: 16 },
+  ];
+
+  // จัดสไตล์หัวตาราง
+  const headerRow = ws.getRow(1);
+  headerRow.height = 36;
+  headerRow.eachCell((cell) => {
+    cell.font = { name: 'TH Sarabun New', size: 12, bold: true, color: { argb: 'FF0D2B45' } };
+    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE6B8AF' } };
+    cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+    cell.border = thinBorder();
+  });
+
+  // เพิ่มข้อมูลทีละแถวพร้อมสีตามสถานะ
+  sorted.forEach((m, i) => {
+    const sd = m.start_date ? new Date(m.start_date) : null;
+    const rowData = {
+      status: STATUS_LABEL[m.status] || m.status,
+      seq: i + 1,
+      name_th: m.name_th || '',
+      name_en: m.name_en || '',
+      member_type: TYPE_LABEL_TH[m.member_type] || '',
+      member_code: m.member_code || '',
+      end_date: fmtDate(m.end_date),
+      start_date: fmtDate(m.start_date),
+      week: sd ? `สัปดาห์ที่ ${Math.ceil(sd.getDate() / 7)}` : '',
+      month: sd ? MONTHS_TH[sd.getMonth() + 1] : '',
+      year: sd ? sd.getFullYear() + 543 : '',
+      juristic_id: m.juristic_id || '',
+      company_revenue: m.company_revenue || '',
+      address: m.address || '',
+      // pending -> ใส่หมายเหตุ ("ส่งเมลล์แล้ว") แทนค่าสมาชิก ตามสไตล์ไฟล์เดิม
+      fee_amount: m.status === 'pending' ? (m.pending_note || '') : (m.fee_amount || ''),
+      size_label: m.size_label || '',
+      contact_name: m.contact_name || '',
+      contact_phone: m.contact_phone || '',
+      contact_email: m.contact_email || '',
+      contact_line: m.contact_line || '',
+    };
+    const row = ws.addRow(rowData);
+
+    // เลือกสีตามสถานะ
+    let fillColor = null;
+    let fontColor = 'FF000000';
+    if (m.status === 'paid') fillColor = 'FF00FF00';
+    else if (m.status === 'pending') fillColor = 'FFFFFF00';
+    else if (m.status === 'expired') { fillColor = 'FFFF0000'; fontColor = 'FFFFFFFF'; }
+
+    row.eachCell({ includeEmpty: true }, (cell) => {
+      cell.font = { name: 'TH Sarabun New', size: 12, color: { argb: fontColor } };
+      cell.alignment = { vertical: 'middle', wrapText: true };
+      cell.border = thinBorder();
+      if (fillColor) {
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: fillColor } };
+      }
+    });
+  });
+
+  ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: 20 } };
+
+  // เขียนไฟล์และดาวน์โหลด
+  const buf = await wb.xlsx.writeBuffer();
+  const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  const fname = `SMC_Membership_${new Date().toISOString().slice(0, 10)}.xlsx`;
+  saveAs(blob, fname);
+}
+
+function thinBorder() {
+  const s = { style: 'thin', color: { argb: 'FFBFBFBF' } };
+  return { top: s, left: s, bottom: s, right: s };
+}
+
+</script>
+</body>
+</html>
